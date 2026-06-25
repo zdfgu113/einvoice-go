@@ -9,10 +9,10 @@ It is an idiomatic Go port of the TypeScript SDK
 targets the same API gateway. **Zero runtime dependencies** — standard library only.
 
 > Status: core of the SDK (client, transport, errors, webhooks) plus the
-> invoice / seller / buyer / billing services and the organization + API-key
-> services (B2B2B: child orgs and scoped key provisioning). The remaining
-> org-scoped services (webhooks management, users, invitations, roles) are
-> tracked for follow-up to reach full parity with the JS SDK's 117 methods.
+> invoice / seller / buyer / billing services and the organization, API-key,
+> and webhook endpoint services (B2B2B: child orgs and scoped key provisioning).
+> The remaining org-scoped services (users, invitations, roles) are tracked for
+> follow-up to reach full parity with the JS SDK's 117 methods.
 
 ## Install
 
@@ -142,6 +142,29 @@ func handler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+Manage webhook endpoints through an organization-scoped client:
+
+```go
+scoped := client.ForOrganization("org_123")
+
+endpoint, err := scoped.Webhooks.Create(ctx, &einvoice.CreateWebhookEndpointParams{
+	URL:    "https://example.com/webhook",
+	Events: []string{"invoice.created", "invoice.approved"},
+})
+if err != nil {
+	log.Fatal(err)
+}
+
+deliveries, page, err := scoped.Webhooks.ListDeliveries(ctx, endpoint.ID, &einvoice.ListWebhookDeliveriesParams{
+	Page:     1,
+	PageSize: 20,
+	Status:   "failed",
+})
+_ = deliveries
+_ = page
+_ = err
+```
+
 ## API reference (this release)
 
 | Service | Methods |
@@ -152,6 +175,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
 | `client.Billing` | `GetAccount`, `CheckBalance`, `GetAccountStats`, `GetPlans`, `GetPlan`, `GetPackages`, `GetCreditCosts`, `GetActiveSubscription`, `GetSubscriptionHistory`, `GetPayments`, `GetTransactions`, `GetTransaction`, `GetUsageAnalytics`, `PurchaseCredits`, `TransferCredits` |
 | `client.Organizations` | `Create`, `Get`, `List`, `Update`, `ListChildren` |
 | `client.APIKeys` (org-scoped) | `Create`, `List`, `Get`, `Revoke`, `Rotate` |
+| `client.Webhooks` (org-scoped) | `Create`, `List`, `Get`, `Update`, `Delete`, `Test`, `ListDeliveries`, `RetryDelivery` |
 | `Client` (B2B2B) | `CreateOrganizationWithAPIKey` |
 | package-level | `VerifyWebhook` |
 
